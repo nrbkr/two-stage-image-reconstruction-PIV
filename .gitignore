@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+*.py[cod]
+TwoStage_Image_Reconstruction/denoiser/__pycache__/
+TwoStage_Image_Reconstruction/denoiser/data_loader/__pycache__/
+TwoStage_Image_Reconstruction/denoiser/models/__pycache__/
+TwoStage_Image_Reconstruction/despeckler/__pycache__/
+
+# Data
+TwoStage_Image_Reconstruction/data/
+
+# Virtual environments
+.venv/
+venv/
+env/
+.vscode/
+
+# Data and logs
+TwoStage_Image_Reconstruction/data/
+wandb/
