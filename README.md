@@ -28,8 +28,9 @@ With that the denoising can start.
 7. To skip the training step, the model weights in the directory TwoStage_Image_Reconstruction/denoiser/model_weights_denoiser of trial105 can be used. With that, the inference script
 	python -m denoiser.main_inference
 can be used directly. This script will save the denoised images in the path specified in the header of the script.
-8. In a similar fashion, to train the despeckler set up the header and run:
+8. To train the despeckler, first a ground-truth descriptor file needs to be created. This can be done by running the stand-alone script TwoStage_Image_Reconstruction/despeckler/data_loader/GT_descriptor.py
+9. In a similar fashion, to train the despeckler set up the header and run:
 	python -m despeckler.main_despeckler
-9. Running the inference script in the despeckler directory produces an example plot of the full pipeline. The script can be run by:
+10. Running the inference script in the despeckler directory produces an example plot of the full pipeline. The script can be run by:
 	python -m despeckler.main_inference
 

@@ -24,6 +24,7 @@ torch.cuda.empty_cache()
 FIXED_HPARAMS = {
     ## Model and Training
     'n_val_images': 12,
+    'seqs_to_exclude': ["Seq_08"], # Exclude pre-heater case
     ## WANDB and Optuna
     "wand_project": "260907_Github_porting_denoiser",
     "optuna_study": "Github_Denoiser_Optuna",

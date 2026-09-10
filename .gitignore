@@ -7,6 +7,11 @@ TwoStage_Image_Reconstruction/denoiser/data_loader/__pycache__/
 TwoStage_Image_Reconstruction/denoiser/models/__pycache__/
 TwoStage_Image_Reconstruction/despeckler/__pycache__/
 
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
 # Data
 TwoStage_Image_Reconstruction/data/
 
