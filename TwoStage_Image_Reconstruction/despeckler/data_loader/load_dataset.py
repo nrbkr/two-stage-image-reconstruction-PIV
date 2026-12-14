@@ -377,12 +377,12 @@ def build_datasets(hparams):
                 df_test, hparams['meta_cols'], seed=303
             )
         
-        # Compute statistics on meta_data
-        meta_array_train = df_train[hparams['meta_cols']].values.astype(np.float32)
-        meta_mean_train = meta_array_train.mean(axis=0)
-        meta_std_train  = meta_array_train.std(axis=0) + 1e-8
+    # Compute statistics on meta_data
+    meta_array_train = df_train[hparams['meta_cols']].values.astype(np.float32)
+    meta_mean_train = meta_array_train.mean(axis=0)
+    meta_std_train  = meta_array_train.std(axis=0) + 1e-8
 
-        meta_train_dict = {'meta_mean': meta_mean_train,
+    meta_train_dict = {'meta_mean': meta_mean_train,
                             'meta_std' : meta_std_train}
     
     # --------------------------------------------------

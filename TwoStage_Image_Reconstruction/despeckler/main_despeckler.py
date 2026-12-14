@@ -17,11 +17,11 @@ torch.cuda.empty_cache()
 # Define setup
 FIXED_HPARAMS = {
     # WANDB and Optuna
-    'wandb_project'    : '260907_github_despeckler',
-    "optuna_study"     : "Github_Denoiser_Optuna",
+    'wandb_project'    : '261208_github_despeckler',
+    "optuna_study"     : "Github_Despeckler_Optuna",
     "optuna_n_trials"  : 20,
     # Study
-    'run_mode'         : 'single',      # single or study
+    'run_mode'         : 'study',      # single or study
     'checkpoint_path'  : project_root / 'model_weights' / '00_checkpoints_arbitrary', # path to save model weights
     'film_output'      : True,
     # Model
@@ -32,8 +32,8 @@ FIXED_HPARAMS = {
     'film_enc'         : True,  
     'film_dec'         : True,
     # Data
-    'df_path'          : project_root / 'data_loader' / 'df_all_denoised_mdl105.csv', # path for GT descriptor
-    'cache_dir'        : project_root.parent / 'data' / 'IMG_Sequences_dataset' / '_cache',   # set to None to disable caching
+    'df_path'          : project_root / 'data_loader' / 'df_Iden_mdl14.csv', # path for GT descriptor
+    'cache_dir'        : project_root.parent / 'data' / '_cache',   # set to None to disable caching
     'meta_cols'        : ['dV_in_[m3/s]',
                             'P_1_[Pa]',
                             'P_2_[Pa]',
@@ -49,7 +49,8 @@ FIXED_HPARAMS = {
                             'T_cold_[K]_gt',
                             'T_hot_[K]_gt'],
     'val_split'        : 0.2,
-    'test_split'       : 0.1,
+    'test_split'       : 0.0,
+    'test_seqs'        : [6],
     'downsample_scale' : 1.0,       # To reduce GPU memory usage, downsample the images by this factor. 1.0 means no downsampling
     'n_slices'         : 1,         # Slicing, like patching, possible to make it run on smaller GPUs. n_slices = 1 means training on the full frame
     'odd_even'         : 'even',    # Only take images from the 1st/2nd exposure (odd/even). Set to None to take all images
@@ -60,12 +61,12 @@ FIXED_HPARAMS = {
     'loss_function'   : 'SSIMLoss_L2',
     'lr_start'         : 1e-3,
     'device'           : 'cuda' if torch.cuda.is_available() else 'cpu',
-    'viz_img_path'     : project_root.parent / 'data' / 'IMG_Sequences_dataset' / '99_denoised_mdl105' / 'Seq_04' / 'OP_05' / 'Seq04_OP05_img002.tif', # Visualisation for WANDB output. Set to None to disable visualisation
+    'viz_img_path'     : project_root.parent / 'data' / '99_denoised_mdl14' / 'Seq_04' / 'OP_05' / 'Seq04_OP05_img002.tif', # Visualisation for WANDB output. Set to None to disable visualisation
 }
 
 # Fixed when run_mode = 'single', sampled by Optuna when run_mode = 'study'
 SINGLE_HPARAMS = {
-    'run_name' : f'SSIM_L2_Full_FiLM',  
+    'run_name' : f'SSIM_L2_Loss',  
     'n_base_channels' : 12,
 }
 
@@ -81,13 +82,7 @@ if 'viz_img_path' in FIXED_HPARAMS:
 # Define hyperparameter search space for Optuna
 def _sample_hparams(trial):
     return {
-        # 'lr_start'          : trial.suggest_categorical('lr_start', [1e-4, 1e-3, 1e-2]),
-        # 'loss_function'       : trial.suggest_categorical('loss_function', ['SimilarityLossDiff','SSIMLoss_L1','SSIMLoss_L2']),
         'n_base_channels'    : trial.suggest_categorical('n_base_channels', [8, 12, 16]),
-        # 'activation'        : trial.suggest_categorical('activation', ['selu', 'leakyrelu', 'gelu', 'silu']),
-        # 'film_enc'          : trial.suggest_categorical('film_enc',   [True, False]),
-        # 'film_dec'          : trial.suggest_categorical('film_dec',   [True, False]),
-        # 'odd_even'          : trial.suggest_categorical('odd_even', ['even', 'odd', None]),
     }
 
 
@@ -124,7 +119,7 @@ def run_single(hparams, train_data, val_data, test_data):
 
     _run_trial(hparams, train_data, val_data, test_data, run_name = hparams['run_name'])
 
-def run_study(hparams, train_data, val_data, test_data):
+def run_study(hparams, train_data, val_data):
     print("Running Optuna study...")
     # Path('checkpoints').mkdir(exist_ok=True)
 
@@ -136,7 +131,7 @@ def run_study(hparams, train_data, val_data, test_data):
         hparams_in = {**hparams, 
                       **hparams_opt,
                       'run_name' : f'nb_sweep_{trial.number}'}
-        return _run_trial(hparams_in, train_data, val_data, test_data, run_name = hparams_in['run_name']) # Optimises for best_val_loss
+        return _run_trial(hparams_in, train_data, val_data, test_data = None, run_name = hparams_in['run_name']) # Optimises for best_val_loss
 
     study = optuna.create_study(
         direction      = 'minimize',
