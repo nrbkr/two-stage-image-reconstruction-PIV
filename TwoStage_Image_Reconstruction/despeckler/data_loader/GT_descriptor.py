@@ -19,12 +19,12 @@ FIXED_HPARAMS = {
     'write_csv'  : True,    
 }
 
-
 def generate_GT_descriptor_default(img_paths = None, 
                                    seqs_to_test = ["Seq_01"],
                                    fixed_op = False,
                                    op_num_gt_fixed = 1,
-                                   ops2test = ["OP_01"]):
+                                   ops2test = ["OP_01"],
+                                   op_batch_size = 3):
 
     rng_gt_generator = random.Random(17)
     if img_paths == None:
@@ -32,11 +32,11 @@ def generate_GT_descriptor_default(img_paths = None,
         img_paths =  script_dir.parent.parent / "noise2noise_NK" / "IMG_Sequences_data" / "02_processed_data"
     seq_paths = sorted([p for p in img_paths.iterdir() if p.is_dir()])    
     
-    # Define columns for the GT descriptor dataframe. This is later relevant to construct the meta vector z.
     gt_descriptor = {'image_path': [],
                      'gt_path': [],
                      'seq_num': [],
                      'op_num': [],
+                     'batch_num': [],
                      'odd_even': [],
                      'dV_in_[m3/s]': [],
                      'P_1_[Pa]': [],
@@ -61,6 +61,7 @@ def generate_GT_descriptor_default(img_paths = None,
 
         if fixed_op: # set fixed GT OP
             op_num_gt = op_num_gt_fixed 
+            batch_num = 1
             for op in op_path:
                 if "OP_" in op.name and op.name in ops2test:
                     op_num = int(op.name.split("_")[1])
@@ -82,7 +83,8 @@ def generate_GT_descriptor_default(img_paths = None,
             if "OP_" in op.name and (op.name in ops2test or not fixed_op):
                 op_num = int(op.name.split("_")[1])
                 if not fixed_op: # update GT op on the go
-                    if op_num % 3 == 1:
+                    batch_num = int((op_batch_size+op_num-1)/op_batch_size)
+                    if op_num % op_batch_size == 1: # Determine start of new batch (cold,hot,cold)
                         op_num_gt = op_num
 
                     if op_num == op_num_gt:
@@ -96,6 +98,10 @@ def generate_GT_descriptor_default(img_paths = None,
                         else:
                             print(f"csv img mismatch: {len(csv_file_gt)}")
                 
+                if batch_num != int((op_batch_size+op_num_gt-1)/op_batch_size):
+                    print(f"\nBatch mismatch... Seq{seq_num}_OP{op_num}")
+                    print(f"batch_current: {batch_num}. Batch GT:{int((op_batch_size+op_num_gt-1)/op_batch_size)}")
+                    
                 imgs_tmp = sorted([p for p in op.iterdir() if not p.is_dir() and p.suffix == ".tif"])
                 csv_file_img = sorted([p for p in op.iterdir() if not p.is_dir() and p.suffix == ".csv"])
                 
@@ -124,6 +130,7 @@ def generate_GT_descriptor_default(img_paths = None,
                     gt_descriptor["gt_path"].append(img_gt)
                     gt_descriptor["seq_num"].append(seq_num)
                     gt_descriptor["op_num"].append(op_num)
+                    gt_descriptor["batch_num"].append(batch_num)
                     
                     if df_img_tmp['IMG_ID'][i] == img_i.name:
                         gt_descriptor['dV_in_[m3/s]'].append(df_img_tmp['dV_in_[m3/s]'][i])
@@ -156,8 +163,9 @@ if __name__ == '__main__':
     script_dir = script_path.parent
     imgs_path = FIXED_HPARAMS['input_dir']
 
+    write2csv = True
 
-    # Load all sequences from the specific dataset relevant for the pipeline and write to pandas dataframe
+    # Load all sequences relevant for the pipeline and write to pandas dataframe
     gt_descriptor_default = generate_GT_descriptor_default(imgs_path, 
                                                             seqs_to_test = ["Seq_01","Seq_03","Seq_04","Seq_05","Seq_06","Seq_07","Seq_09","Seq_10","Seq_11","Seq_12"],
                                                             fixed_op = False)

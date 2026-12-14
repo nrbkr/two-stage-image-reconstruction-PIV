@@ -8,10 +8,10 @@
 	"num_epochs": 30, 
 	"n_base_channels": 8,
 	"activation": "silu", 
-	"sample_size_train_ratio": 0.15,
+	"sample_size_train_ratio": 0.45,
 	"CUDA_Version": "12.6",
 	"CUDA_device": "NVIDIA RTX A4000",
 	"python": "3.10.12",
-	"weights": "261124_trial_14.pth"
+	"weights": "trial_14.pth"
 }
 
