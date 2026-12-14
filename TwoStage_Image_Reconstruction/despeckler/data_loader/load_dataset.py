@@ -192,16 +192,7 @@ def train_val_dataset_op_level(df_in, val_split = None, test_split = None,
         mask_seqs = df_in["seq_num"].isin(seqs2exclude)
         df_in     = df_in[~mask_seqs]
         print(f"Excluding sequences {seqs2exclude} from training/validation set.")
-
-    # Sequence-level test split 
-    if test_seqs is None:
-        df_test = None
-    else:
-        mask_test_seqs = df_in["seq_num"].isin(test_seqs)
-        df_test = df_in[mask_test_seqs] 
-        df_in = df_in[~mask_test_seqs] 
-        print(f"Excluding test sequences {test_seqs} from training/validation set.")
-
+        
     if odd_even is not None:
         if odd_even == 'odd':
             mask_odd_even = df_in["odd_even"].isin([1])
@@ -210,27 +201,41 @@ def train_val_dataset_op_level(df_in, val_split = None, test_split = None,
             mask_odd_even = df_in["odd_even"].isin([2])
             print("Selecting only even images for training/validation/test set.")
         df_in = df_in[mask_odd_even]
-        if df_test is not None:
-            df_test = df_test[mask_odd_even]
+        # if df_test is not None:
+        #     df_test = df_test[mask_odd_even]
+            
+    # --- Stage 1: Sequence-level test split 
+    if test_seqs is None:
+        df_test = None
+    else:
+        mask_test_seqs = df_in["seq_num"].isin(test_seqs)
+        df_test = df_in[mask_test_seqs] 
+        df_in = df_in[~mask_test_seqs] 
+        print(f"Excluding test sequences {test_seqs} from training/validation set.")
 
     # Build list of all unique (seq_num, op_num) combinations
-    all_ops = (df_in.groupby(['seq_num', 'op_num'])
+    
+    
+    # new grouping by seq and op_batch --> Added after review!
+    all_ops = (df_in.groupby(['seq_num', 'batch_num'])
                     .size()
                     .reset_index()
                     .drop(columns=0))
     print(len(all_ops), "unique OPs in training/validation set after sequence-level exclusions.")
 
-    # --- Stage 1: OP-level test split ---
+    # --- Stage 2: OP_group-level test split ---
     if test_split is not None and test_split > 0.0:
         train_val_ops, test_ops_df = train_test_split(
             all_ops,
             test_size    = test_split,
             random_state = 42,
-            stratify     = all_ops['seq_num']
+            # stratify     = all_ops['seq_num']
         )
-        test_keys = set(zip(test_ops_df['seq_num'], test_ops_df['op_num']))
+        
+        # test_keys = set(zip(test_ops_df['seq_num'], test_ops_df['op_num']))
+        test_keys = set(zip(test_ops_df['seq_num'], test_ops_df['batch_num']))
         mask_op_test = df_in.apply(
-            lambda row: (row['seq_num'], row['op_num']) in test_keys, axis=1
+            lambda row: (row['seq_num'], row['batch_num']) in test_keys, axis=1
         )
         df_op_test = df_in[mask_op_test]
         df_in      = df_in[~mask_op_test]
@@ -242,17 +247,17 @@ def train_val_dataset_op_level(df_in, val_split = None, test_split = None,
     else:
         train_val_ops = all_ops
 
-    # --- Stage 2: OP-level val split ---
+    # --- Stage 3: OP-level val split ---
     if val_split is not None and val_split > 0.0:
         train_ops, val_ops_df = train_test_split(
             train_val_ops,
             test_size    = val_split,
             random_state = 42,
-            stratify     = train_val_ops['seq_num']
+            # stratify     = train_val_ops['seq_num']
         )
-        val_keys  = set(zip(val_ops_df['seq_num'], val_ops_df['op_num']))
+        val_keys  = set(zip(val_ops_df['seq_num'], val_ops_df['batch_num']))
         mask_val  = df_in.apply(
-            lambda row: (row['seq_num'], row['op_num']) in val_keys, axis=1
+            lambda row: (row['seq_num'], row['batch_num']) in val_keys, axis=1
         )
         df_val   = df_in[mask_val]
         df_train = df_in[~mask_val]
@@ -267,14 +272,71 @@ def train_val_dataset_op_level(df_in, val_split = None, test_split = None,
     print(f"  train: {len(df_train)} images across {len(train_ops)} OPs")
     print(f"  val:   {len(df_val)}   images across {len(val_ops_df)} OPs")
     if df_test is not None:
-        print(f"  test:  {len(df_test)}  images across "
-              f"{len(test_ops_df) + (len(pd.concat([df_test]).drop_duplicates(['seq_num', 'op_num'])) if test_seqs else len(test_ops_df))} OPs")
+        print(f"  test:  {len(df_test)}  images")
 
     return df_train, df_val, df_test
 
-def build_datasets(hparams):
+def shuffle_pair_metadata(df, meta_cols, seed=42, print_pairs = False):
+    """
+    Shuffle complete target + ground-truth metadata vectors
+    between image pairs.
+
+    Each row retains its image data and receives the complete
+    metadata vector from another randomly selected row.
+
+    The permutation is fixed for the given seed.
     """
 
+    if df is None or len(df) == 0:
+        return df
+
+    df_out = df.copy()
+    rng = np.random.default_rng(seed)
+
+    n = len(df_out)
+
+    if n < 2:
+        raise ValueError("At least two image pairs are required.")
+
+    # Generate a random permutation without fixed points
+    indices = np.arange(n)
+
+    while True:
+        donor_indices = rng.permutation(n)
+        if not np.any(donor_indices == indices):
+            break
+
+    # Store original sequence/operating-point information
+    original_seq = df_out['seq_num'].to_numpy(copy=True)
+    original_op = df_out['op_num'].to_numpy(copy=True)
+
+    # Transfer the complete metadata vector from donor rows
+    shuffled_metadata = (
+        df_out.iloc[donor_indices][meta_cols].to_numpy(copy=True)
+    )
+
+    df_out.loc[:, meta_cols] = shuffled_metadata
+    
+    # Print original and shuffled seq_op assignments
+    if print_pairs:
+        print("\nMetadata shuffling summary:")
+        print("-" * 60)
+
+        for i in range(n):
+            print(
+                f"Pair {i}: "
+                f"original seq_op = {original_seq[i]}_{original_op[i]}, "
+                f"metadata source seq_op = {original_seq[donor_indices[i]]}_{original_op[donor_indices[i]]}"
+            )
+
+    print("-" * 60)
+
+    return df_out
+
+
+def build_datasets(hparams):
+    """
+    
     """
     df = pd.read_csv(hparams['df_path'])
     if 'test_seqs' not in hparams:
@@ -289,7 +351,7 @@ def build_datasets(hparams):
         hparams['n_slices'] = 1
     if 'downsample_scale' not in hparams:
         hparams['downsample_scale'] = 1
-
+        
     df_train, df_val, df_test = train_val_dataset_op_level(
         df,
         val_split = hparams['val_split'],
@@ -298,15 +360,34 @@ def build_datasets(hparams):
         seqs2exclude = hparams['seqs2exclude'],
         odd_even = hparams['odd_even'] 
     )
-    # Compute statistics on meta_data. This is important to normalise the meta-data for training. We use the mean and std of the training set to normalise the validation and test sets.
-    # Normalisation has to be saved for inference, so we save the mean and std of the training set in a dictionary.
-    meta_array_train = df_train[hparams['meta_cols']].values.astype(np.float32)
-    meta_mean_train = meta_array_train.mean(axis=0)
-    meta_std_train  = meta_array_train.std(axis=0) + 1e-8
+    
+# Shuffle metadata if requested
+    if hparams.get('shuffle_meta', False):
 
-    meta_train_dict = {'meta_mean': meta_mean_train,
-                        'meta_std' : meta_std_train}
+        print("Applying shuffled metadata...")
+        df_train = shuffle_pair_metadata(
+            df_train, hparams['meta_cols'], seed=101
+        )
+        if df_val is not None:
+            df_val = shuffle_pair_metadata(
+                df_val, hparams['meta_cols'], seed=202
+            )
+        if df_test is not None:
+            df_test = shuffle_pair_metadata(
+                df_test, hparams['meta_cols'], seed=303
+            )
+        
+        # Compute statistics on meta_data
+        meta_array_train = df_train[hparams['meta_cols']].values.astype(np.float32)
+        meta_mean_train = meta_array_train.mean(axis=0)
+        meta_std_train  = meta_array_train.std(axis=0) + 1e-8
 
+        meta_train_dict = {'meta_mean': meta_mean_train,
+                            'meta_std' : meta_std_train}
+    
+    # --------------------------------------------------
+    # Construct datasets
+    # --------------------------------------------------
     train_data = DespecklingDataset(df_train, meta_cols = hparams['meta_cols'], 
                                     meta_mean = meta_mean_train, 
                                     meta_std = meta_std_train, 

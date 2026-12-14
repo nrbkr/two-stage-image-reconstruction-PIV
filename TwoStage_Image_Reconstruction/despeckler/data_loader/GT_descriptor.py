@@ -14,8 +14,8 @@ Stand-alone script to generate the dataframe later used for training, testing et
 
 # Define input directory and output file for the GT descriptor
 FIXED_HPARAMS = {
-    'input_dir'  : project_root.parent / 'data' / 'IMG_Sequences_dataset' / '99_denoised_mdl105', # ideally with denoised data
-    'output_file': project_root/ 'data_loader' / 'df_all_denoised_mdl105.csv',
+    'input_dir'  : project_root.parent / 'data' / '99_denoised_mdl14', # ideally with denoised data
+    'output_file': project_root/ 'data_loader' / 'df_Iden_mdl14.csv',
     'write_csv'  : True,    
 }
 
@@ -98,7 +98,7 @@ def generate_GT_descriptor_default(img_paths = None,
                         else:
                             print(f"csv img mismatch: {len(csv_file_gt)}")
                 
-                if batch_num != int((op_batch_size+op_num_gt-1)/op_batch_size):
+                if batch_num != int((op_batch_size+op_num_gt-1)/op_batch_size) and not fixed_op:
                     print(f"\nBatch mismatch... Seq{seq_num}_OP{op_num}")
                     print(f"batch_current: {batch_num}. Batch GT:{int((op_batch_size+op_num_gt-1)/op_batch_size)}")
                     
