@@ -35,7 +35,7 @@ def load_train_val_data(hparams, img_paths = None, print_n_pairs = True):
     if 'img_paths' in hparams:
         img_paths = hparams['img_paths']
     else:
-        img_paths = project_root.parent / "data" / "IMG_Sequences_dataset" / "02_processed_data"
+        img_paths = project_root.parent / "data" / "02_processed_data"
 
     if 'seqs_to_exclude' in hparams:
         seqs_to_exclude = hparams['seqs_to_exclude']

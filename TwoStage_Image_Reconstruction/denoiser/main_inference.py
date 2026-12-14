@@ -7,9 +7,9 @@ import shutil
 
 script_path = Path(__file__).resolve()
 script_dir = script_path.parent
-model_path = script_dir / "model_weights_denoiser" / "hparams_trial105.json"
+model_path = script_dir / "model_weights_denoiser" / "hparams_trial14.json"
 imgs_path =  script_dir.parent / "data" / "IMG_Sequences_dataset" / "02_processed_data"
-output_path = script_dir.parent / "data" / "IMG_Sequences_dataset" /  "99_denoised_mdl105"
+output_path = script_dir.parent / "data" / "IMG_Sequences_dataset" /  "99_denoised_mdl14"
 model_105 = load_model_from_json(model_path)
 
 print(imgs_path)

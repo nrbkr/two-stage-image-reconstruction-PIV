@@ -21,7 +21,7 @@ Instructions to get started:
 "N. Krauss, E. Hurtan, J. Calafell, L. Jofre, Experimental dataset of ground-truth-paired micro-PIV images in variable density supercritical CO2, Scientific Data (2026)"
 with the DOI: 10.1038/s41597-026-07973-y. Or directly from the figshare directory with the DOI: 10.6084/m9.figshare.31167913
 5. The download should contain 3 subdirectories, labelled as "01_raw_data", "02_processed_data", and "03_additional_data". Depending on the training strategy and intentions of the user, only the folder "02_processed_data" is required and should be stored within the repository under the following structure:
-TwoStage_Image_Reconstruction/data/IMG_Sequences_dataset/02_processed_data
+TwoStage_Image_Reconstruction/data/02_processed_data
 With that the denoising can start.
 6. To train the denoiser run:
 	python -m denoiser.main_denoiser_optuna_training.

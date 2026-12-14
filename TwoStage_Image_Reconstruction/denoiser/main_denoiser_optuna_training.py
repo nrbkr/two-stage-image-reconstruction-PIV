@@ -23,12 +23,13 @@ torch.cuda.empty_cache()
 
 FIXED_HPARAMS = {
     ## Model and Training
-    'n_val_images': 12,
+    'n_val_images': 3,
     'seqs_to_exclude': ["Seq_08"], # Exclude pre-heater case
     ## WANDB and Optuna
-    "wand_project": "260907_Github_porting_denoiser",
+    "wand_project": "261204_Github_porting_denoiser",
     "optuna_study": "Github_Denoiser_Optuna",
     "optuna_n_trials": 20,
+    "img_paths": project_root / "data" / "03_processed_data_denoiser_training",
 }
 
 # Data loader first. Loading (or generating) the cache, and stacking validation images with mask
@@ -57,7 +58,7 @@ def objective(trial):
         "num_epochs": trial.suggest_int("num_epochs", 20, 50, step = 10),
         "n_base_channels": trial.suggest_int("n_base_channels", 8, 24, step = 8),
         "activation": trial.suggest_categorical("activation", ["leakyrelu", "gelu", "selu", "silu"]),
-        "sample_size_train_ratio": trial.suggest_float("sample_size_train_ratio", 0.01, 0.1, step = 0.01),
+        "sample_size_train_ratio": trial.suggest_float("sample_size_train_ratio", 0.25, 1.0, step = 0.25),
     }
     OPTUNA_HPARAMS['samples_per_epoch'] = int(OPTUNA_HPARAMS['sample_size_train_ratio']*len(train_data)) 
     full_hparams = {**FIXED_HPARAMS, **OPTUNA_HPARAMS}
